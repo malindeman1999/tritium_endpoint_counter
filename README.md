@@ -15,12 +15,15 @@ The app computes:
 - endpoint error from Gaussian inverse-variance propagation
 - endpoint error from Poisson Fisher information
 - finite-bin versions of both estimates
+- Monte Carlo binned endpoint estimates with configurable run count
+- optional realized-electron Monte Carlo run with progress and cancel controls
 - fixed-scale and free-scale endpoint errors
-- nuisance scale uncertainty and equivalent `n1` uncertainty
-- two normalization conventions:
-  - moving `n1` anchor at the fitted `E0 - E1`
-  - fixed pivot anchor at the nominal `E0 - E1`
+- detector single-count energy-resolution contribution
+- moving `n1` anchor at the fitted `E0 - E1`
 - count-density plot with a one-sigma counting band and an `E0 - E1` marker
+
+Calculation notes with MathJax are in
+[`endpoint_calculation_wiki.html`](endpoint_calculation_wiki.html).
 
 Run:
 

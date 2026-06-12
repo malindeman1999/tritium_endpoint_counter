@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tritium Endpoint Counter Calculation Notes</title>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["\\(", "\\)"]],
+        displayMath: [["\\[", "\\]"]]
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --text: #1f2933;
+      --muted: #52606d;
+      --border: #d9e2ec;
+      --accent: #0b7285;
+      --accent-soft: #e3f8ff;
+      --code: #f5f7fa;
+      --background: #ffffff;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background: var(--background);
+      line-height: 1.55;
+    }
+
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 22px 56px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+      padding-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin-top: 34px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
+      font-size: 1.45rem;
+    }
+
+    h3 {
+      margin-top: 24px;
+      font-size: 1.12rem;
+    }
+
+    p {
+      margin: 12px 0;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 1.08rem;
+      max-width: 760px;
+    }
+
+    .note {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 12px 16px;
+      margin: 18px 0;
+    }
+
+    code {
+      background: var(--code);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-family: Consolas, "Liberation Mono", monospace;
+      font-size: 0.95em;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 16px 0 22px;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f0f4f8;
+    }
+
+    .math-block {
+      overflow-x: auto;
+      padding: 2px 0;
+    }
+
+    ul {
+      padding-left: 22px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Tritium Endpoint Counter Calculation Notes</h1>
+      <p class="lead">
+        This page documents the simplified endpoint-counting model used by the
+        GUI, how endpoint-energy uncertainty is estimated, how independent
+        detector energy resolution is folded into endpoint estimates, and how
+        endpoint energy maps to neutrino rest-mass energy.
+      </p>
+    </header>
+
+    <section>
+      <h2>1. Spectrum Model</h2>
+      <p>
+        The GUI uses a power-law count-density model near the endpoint:
+      </p>
+      <div class="math-block">
+        \[
+          n(E) = n_1 \left(\frac{E_0 - E}{E_1}\right)^p .
+        \]
+      </div>
+      <p>
+        Here \(E_0\) is the endpoint energy, \(E\) is electron energy,
+        \(n(E)\) is the expected count density in counts per eV per second,
+        \(n_1\) is the density at a reference deficit \(E_1\), and \(p\)
+        controls the spectral shape.
+      </p>
+      <p>
+        The expected number of counts in a bin with width \(\Delta E\) centered
+        at \(E_i\) is approximated by
+      </p>
+      <div class="math-block">
+        \[
+          N_i \approx n(E_i)\,T\,\Delta E ,
+        \]
+      </div>
+      <p>
+        where \(T\) is the counting time.
+      </p>
+    </section>
+
+    <section>
+      <h2>2. Endpoint Sensitivity</h2>
+      <p>
+        Endpoint uncertainty is estimated from how strongly the expected counts
+        change when \(E_0\) changes. For the moving-anchor normalization,
+      </p>
+      <div class="math-block">
+        \[
+          \frac{\partial \ln n}{\partial E_0}
+          = \frac{p}{E_0 - E}.
+        \]
+      </div>
+      <p>
+        For midpoint bins, the corresponding count derivative is
+      </p>
+      <div class="math-block">
+        \[
+          \frac{\partial N_i}{\partial E_0}
+          \approx
+          N_i\,\frac{\partial \ln n(E_i)}{\partial E_0}.
+        \]
+      </div>
+      <p>
+        If only Poisson counting uncertainty is included, the variance in each
+        bin is
+      </p>
+      <div class="math-block">
+        \[
+          \sigma_{N_i,\mathrm{count}}^2 = N_i .
+        \]
+      </div>
+      <p>
+        The fixed-scale Fisher information for \(E_0\) is then
+      </p>
+      <div class="math-block">
+        \[
+          I_{E_0E_0}
+          =
+          \sum_i
+          \frac{
+            \left(\partial N_i / \partial E_0\right)^2
+          }{
+            \sigma_{N_i}^2
+          } ,
+          \qquad
+          \sigma_{E_0} = \frac{1}{\sqrt{I_{E_0E_0}}}.
+        \]
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Free Normalization</h2>
+      <p>
+        The app can also fit a multiplicative scale factor \(a\), so that
+        \(N_i \rightarrow aN_i\). In that case the two-parameter information
+        matrix is
+      </p>
+      <div class="math-block">
+        \[
+          I =
+          \begin{pmatrix}
+            I_{E_0E_0} & I_{E_0a} \\
+            I_{aE_0} & I_{aa}
+          \end{pmatrix}.
+        \]
+      </div>
+      <p>
+        With general bin variances \(\sigma_{N_i}^2\), the entries are
+      </p>
+      <div class="math-block">
+        \[
+          I_{E_0E_0}
+          =
+          \sum_i
+          \frac{
+            \left(\partial N_i / \partial E_0\right)^2
+          }{
+            \sigma_{N_i}^2
+          },
+          \quad
+          I_{E_0a}
+          =
+          \sum_i
+          \frac{
+            \left(\partial N_i / \partial E_0\right)N_i
+          }{
+            \sigma_{N_i}^2
+          },
+          \quad
+          I_{aa}
+          =
+          \sum_i
+          \frac{N_i^2}{\sigma_{N_i}^2}.
+        \]
+      </div>
+      <p>
+        The endpoint variance after marginalizing over the scale factor is the
+        \(E_0,E_0\) entry of \(I^{-1}\):
+      </p>
+      <div class="math-block">
+        \[
+          \sigma_{E_0,\mathrm{free}}^2
+          =
+          \frac{I_{aa}}{I_{E_0E_0}I_{aa} - I_{E_0a}^2}.
+        \]
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Independent Energy Resolution</h2>
+      <p>
+        The field <code>Detector resolution sigma_E</code> represents an
+        independent random energy error for each individual detected electron:
+      </p>
+      <div class="math-block">
+        \[
+          \epsilon_E \sim \mathcal{N}(0,\sigma_E^2).
+        \]
+      </div>
+      <p>
+        For \(N_i\) independent counts in one bin, the uncertainty in the
+        bin's mean energy averages down as
+      </p>
+      <div class="math-block">
+        \[
+          \sigma_{E,i} = \frac{\sigma_E}{\sqrt{N_i}}.
+        \]
+      </div>
+      <p>
+        That energy uncertainty induces an additional count uncertainty through
+        the local slope of the expected bin count:
+      </p>
+      <div class="math-block">
+        \[
+          \sigma_{N_i,E}
+          =
+          \left|\frac{\partial N_i}{\partial E}\right|
+          \frac{\sigma_E}{\sqrt{N_i}}.
+        \]
+      </div>
+      <p>
+        For the moving-anchor case, the local slope is
+      </p>
+      <div class="math-block">
+        \[
+          \left|\frac{\partial N_i}{\partial E}\right|
+          \approx
+          N_i\,\frac{p}{E_0 - E_i},
+        \]
+      </div>
+      <p>
+        so
+      </p>
+      <div class="math-block">
+        \[
+          \sigma_{N_i,E}
+          \approx
+          \frac{p\,\sqrt{N_i}\,\sigma_E}{E_0 - E_i}.
+        \]
+      </div>
+      <p>
+        Because counting noise and independent energy-resolution noise are
+        treated as independent, the effective bin variance is
+      </p>
+      <div class="math-block">
+        \[
+          \sigma_{N_i,\mathrm{total}}^2
+          =
+          N_i + \sigma_{N_i,E}^2.
+        \]
+      </div>
+      <p>
+        The endpoint estimates labeled <code>+ Energy Res</code> use this
+        enlarged variance inside the information integral. This is different
+        from adding \(\sigma_E\) once to the final endpoint uncertainty.
+      </p>
+      <div class="note">
+        <strong>Interpretation:</strong> independent detector resolution
+        averages down with more counts. A shared energy calibration uncertainty
+        would not average down and would instead behave like a common-mode
+        endpoint-energy uncertainty.
+      </div>
+    </section>
+
+    <section>
+      <h2>5. Plot Bands</h2>
+      <p>
+        The blue band in the plot is the counting-only density uncertainty:
+      </p>
+      <div class="math-block">
+        \[
+          \sigma_{n,\mathrm{count}}
+          =
+          \sqrt{\frac{n(E)}{T\,\Delta E}}.
+        \]
+      </div>
+      <p>
+        The transparent orange band adds the independent energy-resolution
+        contribution in quadrature. In density units,
+      </p>
+      <div class="math-block">
+        \[
+          \sigma_{n,E}
+          =
+          \left|\frac{dn}{dE}\right|
+          \frac{\sigma_E}{\sqrt{N_i}},
+          \qquad
+          \sigma_{n,\mathrm{total}}
+          =
+          \sqrt{
+            \sigma_{n,\mathrm{count}}^2
+            +
+            \sigma_{n,E}^2
+          }.
+        \]
+      </div>
+      <p>
+        This band is a first-order uncertainty propagation. It is not a full
+        detector-response convolution.
+      </p>
+    </section>
+
+    <section>
+      <h2>6. Monte Carlo Bins</h2>
+      <p>
+        The Monte Carlo section repeats the finite-bin endpoint calculation with
+        simulated bin fluctuations. Each run draws random bin counts from the
+        expected distribution and adds the aggregate effect of independent
+        Gaussian detector energy errors for the counts in each bin.
+      </p>
+      <p>
+        For speed, the code does not materialize every individual electron when
+        millions of counts are expected. It uses the equivalent binned
+        approximation:
+      </p>
+      <div class="math-block">
+        \[
+          N_i^{\mathrm{run}} \sim \mathrm{Poisson}(\mu_i),
+          \qquad
+          \delta N_{i,E}
+          \sim
+          \mathcal{N}\left(
+            0,
+            \left|\frac{\partial \mu_i}{\partial E_0}\right|^2
+            \frac{\sigma_E^2}{N_i^{\mathrm{run}}}
+          \right).
+        \]
+      </div>
+      <p>
+        The endpoint shift is then solved from the simulated residuals for both
+        fixed scale and free scale. The reported Monte Carlo error is the
+        standard deviation of those endpoint shifts across the configured
+        number of runs.
+      </p>
+      <p>
+        The <code>Run Realized MC</code> button performs a heavier calculation
+        that realizes individual electron energies. It samples true energies
+        from the endpoint distribution, applies a Gaussian detector-resolution
+        draw to each electron, bins the measured energies, and appends the
+        resulting endpoint-error standard deviations to the bottom of the
+        output. The calculation runs in chunks using vectorized NumPy arrays,
+        with a progress dialog and cancel button.
+      </p>
+    </section>
+
+    <section>
+      <h2>7. Endpoint Energy and Neutrino Mass</h2>
+      <p>
+        In a simplified endpoint picture, the maximum electron kinetic energy is
+        reduced by the neutrino rest-mass energy:
+      </p>
+      <div class="math-block">
+        \[
+          E_{\mathrm{endpoint}} \approx Q - m_\nu c^2 .
+        \]
+      </div>
+      <p>
+        Therefore
+      </p>
+      <div class="math-block">
+        \[
+          \frac{d(m_\nu c^2)}{dE_{\mathrm{endpoint}}} = -1,
+        \]
+      </div>
+      <p>
+        and uncertainty propagation gives
+      </p>
+      <div class="math-block">
+        \[
+          \sigma_{m_\nu c^2}
+          =
+          \sigma_{E_{\mathrm{endpoint}}}.
+        \]
+      </div>
+      <p>
+        When mass is reported in particle-physics units, this means the same
+        numerical uncertainty:
+      </p>
+      <div class="math-block">
+        \[
+          \sigma_{m_\nu}\,[\mathrm{eV}/c^2]
+          =
+          \sigma_{E_{\mathrm{endpoint}}}\,[\mathrm{eV}].
+        \]
+      </div>
+      <div class="note">
+        <strong>Caveat:</strong> high-precision beta endpoint analyses usually
+        fit the spectral shape in terms of \(m_\nu^2\), not only a rigid
+        endpoint shift. The one-to-one mapping above is the interpretation used
+        by this simplified endpoint-energy counter.
+      </div>
+    </section>
+
+    <section>
+      <h2>8. What the App Reports</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Result group</th>
+            <th>Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Small-bin integral</td>
+            <td>Analytic counting-statistics endpoint error in the small-bin limit.</td>
+          </tr>
+          <tr>
+            <td><code>Energy Resolution Contribution</code></td>
+            <td>
+              The extra endpoint uncertainty implied by independent detector
+              energy errors on individual counts.
+            </td>
+          </tr>
+          <tr>
+            <td><code>+ Energy Res</code></td>
+            <td>
+              Endpoint error recomputed with independent per-count
+              energy-resolution variance included inside the information
+              integral.
+            </td>
+          </tr>
+          <tr>
+            <td>Monte Carlo Bins</td>
+            <td>
+              Endpoint error estimated from repeated random binned simulations
+              using the configured number of Monte Carlo runs.
+            </td>
+          </tr>
+          <tr>
+            <td>Free scale</td>
+            <td>
+              Endpoint error after marginalizing over an unknown multiplicative
+              normalization.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
